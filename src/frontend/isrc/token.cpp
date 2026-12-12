@@ -11,9 +11,10 @@ Token_T* Init_Token(int type, const char* value) {
 
     size_t n = value ? strlen(value) : 0;
     t->value = (char*)malloc(n + 1);
-    t->position = 1;
-    t->line = 1;
-    t->col = 1;
+    t->location.file_id = 0;
+    t->location.offset = 0;
+    t->location.line = 1;
+    t->location.column = 1;
 
     if (!t->value) exit(EXIT_FAILURE);
 
