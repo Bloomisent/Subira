@@ -3,8 +3,8 @@
 #include <cstddef>
 #include <cstring>
 
-#include "include/lexer.hpp"
-#include "include/parser.hpp"
+#include "frontend/include/lexer.hpp"
+#include "frontend/include/parser.hpp"
 
 #ifdef _WIN32
 #include <windows.h>
