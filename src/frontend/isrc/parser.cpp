@@ -396,14 +396,13 @@ AST_T* Parser_Parse_Factor(Parser_T* Parser, Scope_T* Scope){
         case TOKEN_LPAREN: {
             Parser_Eat(Parser, TOKEN_LPAREN);
             node = Parser_Parse_Expr(Parser, Scope);
-            node->location = Parser->current_token->location;
             Parser_Eat(Parser, TOKEN_RPAREN);
             return node;
         }
-        case TOKEN_TERNARY: node = Parser_Parse_Ternary(Parser, Scope); node->location = Parser->current_token->location; return node; break;
-        case TOKEN_STRING: node = Parser_Parse_String(Parser, Scope); node->location = Parser->current_token->location; return node; break;
-        case TOKEN_NUMBER: node = Parser_Parse_Number(Parser, Scope); node->location = Parser->current_token->location; return node; break;
-        case TOKEN_ID: node = Parser_Parse_Id(Parser, Scope); node->location = Parser->current_token->location; return node; break;
+        case TOKEN_TERNARY: return Parser_Parse_Ternary(Parser, Scope);
+        case TOKEN_STRING: return Parser_Parse_String(Parser, Scope);
+        case TOKEN_NUMBER: return Parser_Parse_Number(Parser, Scope);
+        case TOKEN_ID: return Parser_Parse_Id(Parser, Scope);
         default:
             printf("Tripped on factor, unexpected token type %d, at line %d\n", Parser->current_token->type, Parser->current_token->location.line);
             exit(1);
@@ -413,7 +412,6 @@ AST_T* Parser_Parse_Factor(Parser_T* Parser, Scope_T* Scope){
 };
 static AST_T* Parser_Parse_Dot_Chain(Parser_T* Parser, Scope_T* Scope) {
     AST_T* node = Parser_Parse_Factor(Parser, Scope);
-    node->location = Parser->current_token->location;
 
     while (Parser->current_token->type == TOKEN_DOT) {
         Parser_Eat(Parser, TOKEN_DOT);
@@ -832,7 +830,7 @@ AST_T* Parser_Parse_Class(Parser_T* Parser, Scope_T* Scope){
 AST_T* Parser_Parse_Function_Definition(Parser_T* Parser, Scope_T* Scope) {
     AST_T* ast = Init_AST(AST_FUNCTION_DEFINITION);
     ast->location = Parser->current_token->location;
-    ast->file_id = Parser->id;
+    ast->location.file_id = (uint32_t)Parser->id;
 
     Parser_Eat(Parser, TOKEN_ID); // function
 
@@ -901,7 +899,7 @@ AST_T* Parser_Parse_Function_Call(Parser_T* Parser, Scope_T* Scope){
     AST_T* function_call = Init_AST(AST_FUNCTION_CALL);
     function_call->location = Parser->current_token->location;
     function_call->function_call_name = Parser->previous_token->value;
-    function_call->file_id = Parser->id;
+    function_call->location.file_id = (uint32_t)Parser->id;
     Parser_Eat(Parser, TOKEN_LPAREN);
 
     function_call->function_call_arguments = NULL;
