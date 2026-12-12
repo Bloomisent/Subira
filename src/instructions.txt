@@ -1,11 +1,11 @@
 Compile the project using the following commands:
 
 g++ -c main.cpp
-g++ -o Quill main.o
+g++ -o Subira main.o
 
 Change accordingly for every new source code file you add. For instance, if you add mathematics.cpp into isrc, then do this:
 
 g++ -c isrc/mathematics.cpp main.cpp
-g++ -o ObeisantDB mathematics.o main.o
+g++ -o Subira mathematics.o main.o
 
 NOTE: Make sure you are in a directory where isrc is visible
