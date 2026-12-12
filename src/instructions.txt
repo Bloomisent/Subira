@@ -1,11 +1,7 @@
 Compile the project using the following commands:
 
-g++ -c main.cpp
-g++ -o Subira main.o
+g++ -c main.cpp isrc/scope.cpp isrc/ast.cpp isrc/token.cpp isrc/lexer.cpp isrc/parser.cpp
+g++ -o Subira main.o scope.o ast.o token.o lexer.o parser.o
 
-Change accordingly for every new source code file you add. For instance, if you add mathematics.cpp into isrc, then do this:
-
-g++ -c isrc/mathematics.cpp main.cpp
-g++ -o Subira mathematics.o main.o
-
+Change accordingly for every new source code file you add.
 NOTE: Make sure you are in a directory where isrc is visible

@@ -7,7 +7,7 @@
 #include "../include/scope.hpp"
 
 extern char* read_file_to_string(const char *filename);
-extern char* g_iris_library_dir;
+extern char* g_subira_library_dir;
 
 extern int current_line;
 extern int current_col;
@@ -1224,7 +1224,7 @@ AST_T* Parser_Parse_Include(Parser_T* Parser, Scope_T* Scope) {
         file_path = (char*)malloc(strlen(libname) + strlen(".sb") + 1);
         sprintf(filename, "%s.sb", libname);
         sprintf(file_path, "%s", filename);
-        requested_path = join_path(g_iris_library_dir, filename);
+        requested_path = join_path(g_subira_library_dir, filename);
         free(filename);
     } else {
         AST_T* path_node = Parser_Parse_String(Parser, Scope);
