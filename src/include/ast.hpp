@@ -169,5 +169,5 @@ typedef struct AST_STRUCT {
 
 } AST_T;
 
-char* Iris_Strdup(const char* s);
+char* Subira_Strdup(const char* s);
 AST_T* Init_AST(int type);

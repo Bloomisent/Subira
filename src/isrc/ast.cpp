@@ -3,7 +3,7 @@
 
 #include "../include/ast.hpp"
 
-char* Iris_Strdup( const char* s) {
+char* Subira_Strdup( const char* s) {
     if (!s) return NULL;
     size_t n = strlen(s);
     char* p = (char*)malloc(n + 1);

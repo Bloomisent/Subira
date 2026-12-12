@@ -96,7 +96,6 @@ void Parser_Eat(Parser_T* Parser, int token_type){
         exit(1);
     };
 };
-
 AST_T* Parser_Parse(Parser_T* Parser, Scope_T* Scope){
     AST_T* result = Parser_Parse_Statements(Parser, Scope);
 
