@@ -16,5 +16,9 @@ AST_T* Init_AST(int type) {
     AST_T* a = (AST_T*)calloc(1, sizeof *a);
     if (!a) exit(EXIT_FAILURE);
     a->type = (AST_Type)type;
+    a->location.file_id = 0;
+    a->location.offset = 0;
+    a->location.line = 1;
+    a->location.column = 1;
     return a;
 }
