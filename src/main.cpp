@@ -14,9 +14,6 @@
 #include <unistd.h>
 #endif
 
-int current_line = 1;
-int current_col = 1;
-
 Scope_T* g_subira_gc_root_scope = NULL;
 char* g_subira_library_dir;
 

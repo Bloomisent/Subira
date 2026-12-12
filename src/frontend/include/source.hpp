@@ -8,6 +8,6 @@ struct SourceLocation {
 
     size_t offset = 0;
 
-    uint32_t line = 1;
-    uint32_t column = 1;
+    int line = 1;
+    int column = 1;
 };

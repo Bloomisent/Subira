@@ -9,9 +9,6 @@
 extern char* read_file_to_string(const char *filename);
 extern char* g_subira_library_dir;
 
-extern int current_line;
-extern int current_col;
-
 int available_id = 0;
 
 char* get_directory(const char* path){
@@ -47,6 +44,7 @@ Parser_T* Init_Parser(Lexer_T* Lexer){
     Parser_T* parser = (Parser_T*)calloc(1, sizeof(struct PARSER_STRUCT));
     parser->lexer = Lexer;
     parser->id = available_id;
+    Lexer->location.file_id = (uint32_t)parser->id;
     parser->current_token = Lexer_Get_Next_Token(Lexer);
     parser->previous_token = parser->current_token;
     parser->Scope = Init_Scope();
@@ -92,7 +90,7 @@ void Parser_Eat(Parser_T* Parser, int token_type){
         Parser->previous_token = Parser->current_token;
         Parser->current_token = Lexer_Get_Next_Token(Parser->lexer);
     } else {
-        printf("Tripped on unknown token '%s' with type %d, at line %d", Parser->current_token->value, Parser->current_token->type, Parser->current_token->line);
+        printf("Tripped on unknown token '%s' with type %d, at line %d", Parser->current_token->value, Parser->current_token->type, Parser->current_token->location.line);
         exit(1);
     };
 };
@@ -104,7 +102,7 @@ AST_T* Parser_Parse(Parser_T* Parser, Scope_T* Scope){
             "Tripped on trailing content, unexpected token '%s' with type %d after the last recognized statement (at line %d)\n",
             Parser->current_token->value,
             Parser->current_token->type,
-            Parser->current_token->line
+            Parser->current_token->location.line
         );
         exit(1);
     }
@@ -118,131 +116,131 @@ AST_T* Parser_Parse_Statement(Parser_T* Parser, Scope_T* Scope){
 
             if (Parser->current_token->type == TOKEN_EQUALS) {
                 if (expr->type != AST_DOT && expr->type != AST_VARIABLE) {
-                    printf("Tripped on assignment, left-hand side must be a member access (obj > \"key\") or a variable (at line %d)\n", Parser->current_token->line);
+                    printf("Tripped on assignment, left-hand side must be a member access (obj > \"key\") or a variable (at line %d)\n", Parser->current_token->location.line);
                     exit(1);
                 };
 
                 Parser_Eat(Parser, TOKEN_EQUALS);
                 AST_T* value = Parser_Parse_Expr(Parser, Scope);
-                value->current_line = Parser->current_token->line;
+                value->location = Parser->current_token->location;
 
                 AST_T* assignment = Init_AST(AST_ASSIGNMENT);
-                assignment->current_line = Parser->current_token->line;
+                assignment->location = Parser->current_token->location;
                 assignment->assignment_target = expr;
                 assignment->assignment_value = value;
                 assignment->scope = Scope;
                 return assignment;
             } else if (Parser->current_token->type == TOKEN_NULLADD) {
                 if (expr->type != AST_DOT && expr->type != AST_VARIABLE) {
-                    printf("Tripped on assignment, left-hand side must be a member access (obj > \"key\") or a variable (at line %d)\n", Parser->current_token->line);
+                    printf("Tripped on assignment, left-hand side must be a member access (obj > \"key\") or a variable (at line %d)\n", Parser->current_token->location.line);
                     exit(1);
                 };
 
                 Parser_Eat(Parser, TOKEN_NULLADD);
                 AST_T* right = Parser_Parse_Additive(Parser, Scope);
-                right->current_line = Parser->current_token->line;
+                right->location = Parser->current_token->location;
 
                 AST_T* value = Init_AST(AST_BINOP);
-                value->current_line = Parser->current_token->line;
+                value->location = Parser->current_token->location;
                 value->binop_left = expr;
                 value->binop_op = TOKEN_NULLADD;
                 value->binop_right = right;
                 value->scope = Scope;
 
                 AST_T* assignment = Init_AST(AST_ASSIGNMENT);
-                assignment->current_line = Parser->current_token->line;
+                assignment->location = Parser->current_token->location;
                 assignment->assignment_target = expr;
                 assignment->assignment_value = value;
                 assignment->scope = Scope;
                 return assignment;
             } else if (Parser->current_token->type == TOKEN_ADD) {
                 if (expr->type != AST_DOT && expr->type != AST_VARIABLE) {
-                    printf("Tripped on assignment, left-hand side must be a member access (obj > \"key\") or a variable (at line %d)\n", Parser->current_token->line);
+                    printf("Tripped on assignment, left-hand side must be a member access (obj > \"key\") or a variable (at line %d)\n", Parser->current_token->location.line);
                     exit(1);
                 };
 
                 Parser_Eat(Parser, TOKEN_ADD);
                 AST_T* right = Parser_Parse_Additive(Parser, Scope);
-                right->current_line = Parser->current_token->line;
+                right->location = Parser->current_token->location;
 
                 AST_T* value = Init_AST(AST_BINOP);
-                value->current_line = Parser->current_token->line;
+                value->location = Parser->current_token->location;
                 value->binop_left = expr;
                 value->binop_op = TOKEN_ADD;
                 value->binop_right = right;
                 value->scope = Scope;
 
                 AST_T* assignment = Init_AST(AST_ASSIGNMENT);
-                assignment->current_line = Parser->current_token->line;
+                assignment->location = Parser->current_token->location;
                 assignment->assignment_target = expr;
                 assignment->assignment_value = value;
                 assignment->scope = Scope;
                 return assignment;
             } else if (Parser->current_token->type == TOKEN_SUB) {
                 if (expr->type != AST_DOT && expr->type != AST_VARIABLE) {
-                    printf("Tripped on assignment, left-hand side must be a member access (obj > \"key\") or a variable (at line %d)\n", Parser->current_token->line);
+                    printf("Tripped on assignment, left-hand side must be a member access (obj > \"key\") or a variable (at line %d)\n", Parser->current_token->location.line);
                     exit(1);
                 };
 
                 Parser_Eat(Parser, TOKEN_SUB);
                 AST_T* right = Parser_Parse_Additive(Parser, Scope);
-                right->current_line = Parser->current_token->line;
+                right->location = Parser->current_token->location;
 
                 AST_T* value = Init_AST(AST_BINOP);
-                value->current_line = Parser->current_token->line;
+                value->location = Parser->current_token->location;
                 value->binop_left = expr;
                 value->binop_op = TOKEN_SUB;
                 value->binop_right = right;
                 value->scope = Scope;
 
                 AST_T* assignment = Init_AST(AST_ASSIGNMENT);
-                assignment->current_line = Parser->current_token->line;
+                assignment->location = Parser->current_token->location;
                 assignment->assignment_target = expr;
                 assignment->assignment_value = value;
                 assignment->scope = Scope;
                 return assignment;
             } else if (Parser->current_token->type == TOKEN_MULT) {
                 if (expr->type != AST_DOT && expr->type != AST_VARIABLE) {
-                    printf("Tripped on assignment, left-hand side must be a member access (obj > \"key\") or a variable (at line %d)\n", Parser->current_token->line);
+                    printf("Tripped on assignment, left-hand side must be a member access (obj > \"key\") or a variable (at line %d)\n", Parser->current_token->location.line);
                     exit(1);
                 };
 
                 Parser_Eat(Parser, TOKEN_MULT);
                 AST_T* right = Parser_Parse_Additive(Parser, Scope);
-                right->current_line = Parser->current_token->line;
+                right->location = Parser->current_token->location;
 
                 AST_T* value = Init_AST(AST_BINOP);
-                value->current_line = Parser->current_token->line;
+                value->location = Parser->current_token->location;
                 value->binop_left = expr;
                 value->binop_op = TOKEN_MULT;
                 value->binop_right = right;
                 value->scope = Scope;
 
                 AST_T* assignment = Init_AST(AST_ASSIGNMENT);
-                assignment->current_line = Parser->current_token->line;
+                assignment->location = Parser->current_token->location;
                 assignment->assignment_target = expr;
                 assignment->assignment_value = value;
                 assignment->scope = Scope;
                 return assignment;
             } else if (Parser->current_token->type == TOKEN_DIV) {
                 if (expr->type != AST_DOT && expr->type != AST_VARIABLE) {
-                    printf("Tripped on assignment, left-hand side must be a member access (obj > \"key\") or a variable (at line %d)\n", Parser->current_token->line);
+                    printf("Tripped on assignment, left-hand side must be a member access (obj > \"key\") or a variable (at line %d)\n", Parser->current_token->location.line);
                     exit(1);
                 };
 
                 Parser_Eat(Parser, TOKEN_DIV);
                 AST_T* right = Parser_Parse_Additive(Parser, Scope);
-                right->current_line = Parser->current_token->line;
+                right->location = Parser->current_token->location;
 
                 AST_T* value = Init_AST(AST_BINOP);
-                value->current_line = Parser->current_token->line;
+                value->location = Parser->current_token->location;
                 value->binop_left = expr;
                 value->binop_op = TOKEN_DIVIDE;
                 value->binop_right = right;
                 value->scope = Scope;
 
                 AST_T* assignment = Init_AST(AST_ASSIGNMENT);
-                assignment->current_line = Parser->current_token->line;
+                assignment->location = Parser->current_token->location;
                 assignment->assignment_target = expr;
                 assignment->assignment_value = value;
                 assignment->scope = Scope;
@@ -259,10 +257,10 @@ AST_T* Parser_Parse_Statements(Parser_T* Parser, Scope_T* Scope){
     AST_T* compound = Init_AST(AST_COMPOUND);
     compound->scope=Scope;
     compound->compound_value = (AST_STRUCT**)calloc(1, sizeof(struct AST_STRUCT*));
-    compound->current_line = Parser->current_token->line;
+    compound->location = Parser->current_token->location;
 
     AST_T* ast_statement = Parser_Parse_Statement(Parser, Scope);
-    ast_statement->current_line = Parser->current_token->line;
+    ast_statement->location = Parser->current_token->location;
     compound->compound_value[0] = ast_statement;
     compound->compound_size += 1;
 
@@ -271,7 +269,7 @@ AST_T* Parser_Parse_Statements(Parser_T* Parser, Scope_T* Scope){
 
         if (Parser->current_token->type == TOKEN_ID) {
             AST_T* ast_statement2 = Parser_Parse_Statement(Parser, Scope);
-            ast_statement2->current_line = Parser->current_token->line;
+            ast_statement2->location = Parser->current_token->location;
 
             compound->compound_size += 1;
             compound->compound_value = (AST_STRUCT**)realloc(
@@ -289,13 +287,13 @@ AST_T* Parser_Parse_Statements(Parser_T* Parser, Scope_T* Scope){
 
 AST_T* Parser_Parse_Expr(Parser_T* Parser, Scope_T* Scope){
     AST_T* node = Parser_Parse_Logic_And(Parser, Scope);
-    node->current_line = Parser->current_token->line;
+    node->location = Parser->current_token->location;
     while (Parser->current_token->type == TOKEN_OR) {
         Parser_Eat(Parser, TOKEN_OR);
         AST_T* right = Parser_Parse_Logic_And(Parser, Scope);
-        right->current_line = Parser->current_token->line;
+        right->location = Parser->current_token->location;
         AST_T* binop = Init_AST(AST_BINOP);
-        binop->current_line = Parser->current_token->line;
+        binop->location = Parser->current_token->location;
         binop->binop_left = node; binop->binop_op = TOKEN_OR; binop->binop_right = right;
         binop->scope = Scope;
         node = binop;
@@ -304,13 +302,13 @@ AST_T* Parser_Parse_Expr(Parser_T* Parser, Scope_T* Scope){
 };
 AST_T* Parser_Parse_Logic_And(Parser_T* Parser, Scope_T* Scope){
     AST_T* node = Parser_Parse_Comparison(Parser, Scope);
-    node->current_line = Parser->current_token->line;
+    node->location = Parser->current_token->location;
     while (Parser->current_token->type == TOKEN_AND) {
         Parser_Eat(Parser, TOKEN_AND);
         AST_T* right = Parser_Parse_Comparison(Parser, Scope);
-        right->current_line = Parser->current_token->line;
+        right->location = Parser->current_token->location;
         AST_T* binop = Init_AST(AST_BINOP);
-        binop->current_line = Parser->current_token->line;
+        binop->location = Parser->current_token->location;
         binop->binop_left = node; binop->binop_op = TOKEN_AND; binop->binop_right = right;
         binop->scope = Scope;
         node = binop;
@@ -319,7 +317,7 @@ AST_T* Parser_Parse_Logic_And(Parser_T* Parser, Scope_T* Scope){
 };
 AST_T* Parser_Parse_Comparison(Parser_T* Parser, Scope_T* Scope){
     AST_T* node = Parser_Parse_Additive(Parser, Scope);
-    node->current_line = Parser->current_token->line;
+    node->location = Parser->current_token->location;
     while (Parser->current_token->type == TOKEN_GT ||
            Parser->current_token->type == TOKEN_LT ||
            Parser->current_token->type == TOKEN_GTE ||
@@ -330,10 +328,10 @@ AST_T* Parser_Parse_Comparison(Parser_T* Parser, Scope_T* Scope){
         Parser_Eat(Parser, op);
 
         AST_T* right = Parser_Parse_Additive(Parser, Scope);
-        right->current_line = Parser->current_token->line;
+        right->location = Parser->current_token->location;
 
         AST_T* binop = Init_AST(AST_BINOP);
-        binop->current_line = Parser->current_token->line;
+        binop->location = Parser->current_token->location;
         binop->binop_left = node;
         binop->binop_op = op;
         binop->binop_right = right;
@@ -345,16 +343,16 @@ AST_T* Parser_Parse_Comparison(Parser_T* Parser, Scope_T* Scope){
 };
 AST_T* Parser_Parse_Additive(Parser_T* Parser, Scope_T* Scope){
     AST_T* node = Parser_Parse_Term(Parser, Scope);
-    node->current_line = Parser->current_token->line;
+    node->location = Parser->current_token->location;
     while (Parser->current_token->type == TOKEN_PLUS || Parser->current_token->type == TOKEN_MINUS) {
         int op = Parser->current_token->type;
         Parser_Eat(Parser, op);
 
         AST_T* right = Parser_Parse_Term(Parser, Scope);
-        right->current_line = Parser->current_token->line;
+        right->location = Parser->current_token->location;
 
         AST_T* binop = Init_AST(AST_BINOP);
-        binop->current_line = Parser->current_token->line;
+        binop->location = Parser->current_token->location;
         binop->binop_left = node;
         binop->binop_op = op;
         binop->binop_right = right;
@@ -368,10 +366,10 @@ AST_T* Parser_Parse_Factor(Parser_T* Parser, Scope_T* Scope){
     if (Parser->current_token->type == TOKEN_NOT) {
         Parser_Eat(Parser, TOKEN_NOT);
         AST_T* operand = Parser_Parse_Factor(Parser, Scope);
-        operand->current_line = Parser->current_token->line;
+        operand->location = Parser->current_token->location;
 
         AST_T* node = Init_AST(AST_UNARY_NOT);
-        node->current_line = Parser->current_token->line;
+        node->location = Parser->current_token->location;
         node->unary_operand = operand;
         node->scope = Scope;
         return node;
@@ -381,12 +379,12 @@ AST_T* Parser_Parse_Factor(Parser_T* Parser, Scope_T* Scope){
 
         AST_T* operand = Parser_Parse_Factor(Parser, Scope);
         AST_T* zero = Init_AST(AST_NUMBER);
-        operand->current_line = Parser->current_token->line;
-        zero->current_line = Parser->current_token->line;
+        operand->location = Parser->current_token->location;
+        zero->location = Parser->current_token->location;
         zero->number_value = 0;
 
         AST_T* binop = Init_AST(AST_BINOP);
-        binop->current_line = Parser->current_token->line;
+        binop->location = Parser->current_token->location;
         binop->binop_left = zero;
         binop->binop_op = TOKEN_MINUS;
         binop->binop_right = operand;
@@ -398,16 +396,15 @@ AST_T* Parser_Parse_Factor(Parser_T* Parser, Scope_T* Scope){
         case TOKEN_LPAREN: {
             Parser_Eat(Parser, TOKEN_LPAREN);
             node = Parser_Parse_Expr(Parser, Scope);
-            node->current_line = Parser->current_token->line;
             Parser_Eat(Parser, TOKEN_RPAREN);
             return node;
         }
-        case TOKEN_TERNARY: node = Parser_Parse_Ternary(Parser, Scope); node->current_line = Parser->current_token->line; return node; break;
-        case TOKEN_STRING: node = Parser_Parse_String(Parser, Scope); node->current_line = Parser->current_token->line; return node; break;
-        case TOKEN_NUMBER: node = Parser_Parse_Number(Parser, Scope); node->current_line = Parser->current_token->line; return node; break;
-        case TOKEN_ID: node = Parser_Parse_Id(Parser, Scope); node->current_line = Parser->current_token->line; return node; break;
+        case TOKEN_TERNARY: return Parser_Parse_Ternary(Parser, Scope);
+        case TOKEN_STRING: return Parser_Parse_String(Parser, Scope);
+        case TOKEN_NUMBER: return Parser_Parse_Number(Parser, Scope);
+        case TOKEN_ID: return Parser_Parse_Id(Parser, Scope);
         default:
-            printf("Tripped on factor, unexpected token type %d, at line %d\n", Parser->current_token->type, Parser->current_token->line);
+            printf("Tripped on factor, unexpected token type %d, at line %d\n", Parser->current_token->type, Parser->current_token->location.line);
             exit(1);
             break;
     };
@@ -415,7 +412,6 @@ AST_T* Parser_Parse_Factor(Parser_T* Parser, Scope_T* Scope){
 };
 static AST_T* Parser_Parse_Dot_Chain(Parser_T* Parser, Scope_T* Scope) {
     AST_T* node = Parser_Parse_Factor(Parser, Scope);
-    node->current_line = Parser->current_token->line;
 
     while (Parser->current_token->type == TOKEN_DOT) {
         Parser_Eat(Parser, TOKEN_DOT);
@@ -425,13 +421,13 @@ static AST_T* Parser_Parse_Dot_Chain(Parser_T* Parser, Scope_T* Scope) {
             Parser_Eat(Parser, TOKEN_LPAREN);
 
             AST_T* call = Init_AST(AST_INIT_CALL);
-            call->current_line = Parser->current_token->line;
+            call->location = Parser->current_token->location;
             call->init_call_instance = node;
             call->scope = Scope;
 
             if (Parser->current_token->type != TOKEN_RPAREN) {
                 AST_T* arg = Parser_Parse_Expr(Parser, Scope);
-                arg->current_line = Parser->current_token->line;
+                arg->location = Parser->current_token->location;
                 call->function_call_arguments = (AST_STRUCT**)calloc(1, sizeof(struct AST_STRUCT*));
                 call->function_call_arguments[0] = arg;
                 call->function_call_arguments_size = 1;
@@ -439,7 +435,7 @@ static AST_T* Parser_Parse_Dot_Chain(Parser_T* Parser, Scope_T* Scope) {
                 while (Parser->current_token->type == TOKEN_COMMA) {
                     Parser_Eat(Parser, TOKEN_COMMA);
                     AST_T* arg2 = Parser_Parse_Expr(Parser, Scope);
-                    arg2->current_line = Parser->current_token->line;
+                    arg2->location = Parser->current_token->location;
                     call->function_call_arguments_size += 1;
                     call->function_call_arguments = (AST_STRUCT**)realloc(
                         call->function_call_arguments,
@@ -451,23 +447,23 @@ static AST_T* Parser_Parse_Dot_Chain(Parser_T* Parser, Scope_T* Scope) {
 
             Parser_Eat(Parser, TOKEN_RPAREN);
             node = call;
-            node->current_line = Parser->current_token->line;
+            node->location = Parser->current_token->location;
             continue;
         }
         AST_T* str = Init_AST(AST_STRING);
-        str->current_line = Parser->current_token->line;
-        str->current_line = Parser->current_token->line;
+        str->location = Parser->current_token->location;
+        str->location = Parser->current_token->location;
         if (Parser->current_token->type != TOKEN_ID) {
-            printf("Tripped on dot chain, invalid key (at line %d)\n", str->current_line);
+            printf("Tripped on dot chain, invalid key (at line %d)\n", str->location.line);
             exit(1);
         };
         str->string_value = Parser->current_token->value;
         Parser_Eat(Parser, TOKEN_ID);
         AST_T* right = str;
-        right->current_line = Parser->current_token->line;
+        right->location = Parser->current_token->location;
 
         AST_T* dot = Init_AST(AST_DOT);
-        dot->current_line = Parser->current_token->line;
+        dot->location = Parser->current_token->location;
         dot->dot_left = node;
         dot->dot_right = right;
         dot->scope = Scope;
@@ -479,17 +475,17 @@ static AST_T* Parser_Parse_Dot_Chain(Parser_T* Parser, Scope_T* Scope) {
 };
 AST_T* Parser_Parse_Term(Parser_T* Parser, Scope_T* Scope){
     AST_T* node = Parser_Parse_Dot_Chain(Parser, Scope);
-    node->current_line = Parser->current_token->line;
+    node->location = Parser->current_token->location;
 
     while (Parser->current_token->type == TOKEN_MULTIPLY || Parser->current_token->type == TOKEN_DIVIDE || Parser->current_token->type == TOKEN_EXPONENT || Parser->current_token->type == TOKEN_MODULO) {
         int op = Parser->current_token->type;
         Parser_Eat(Parser, op);
 
         AST_T* right = Parser_Parse_Dot_Chain(Parser, Scope);
-        right->current_line = Parser->current_token->line;
+        right->location = Parser->current_token->location;
 
         AST_T* binop = Init_AST(AST_BINOP);
-        binop->current_line = Parser->current_token->line;
+        binop->location = Parser->current_token->location;
         binop->binop_left = node;
         binop->binop_op = op;
         binop->binop_right = right;
@@ -508,8 +504,8 @@ AST_T* Parser_Parse_Variable_Definition(Parser_T* Parser, Scope_T* Scope) {
 
     AST_T* variable_def_val = Parser_Parse_Expr(Parser, Scope);
     AST_T* variable_def = Init_AST(AST_VARIABLE_DEFINITION);
-    variable_def_val->current_line = Parser->current_token->line;
-    variable_def->current_line = Parser->current_token->line;
+    variable_def_val->location = Parser->current_token->location;
+    variable_def->location = Parser->current_token->location;
     variable_def->variable_definition_variable_name = variable_def_name;
     variable_def->variable_definition_value = variable_def_val;
     variable_def->variable_const = false;
@@ -525,8 +521,8 @@ AST_T* Parser_Parse_Const_Variable_Definition(Parser_T* Parser, Scope_T* Scope) 
 
     AST_T* const_def_val = Parser_Parse_Expr(Parser, Scope);
     AST_T* const_def = Init_AST(AST_VARIABLE_DEFINITION);
-    const_def_val->current_line = Parser->current_token->line;
-    const_def->current_line = Parser->current_token->line;
+    const_def_val->location = Parser->current_token->location;
+    const_def->location = Parser->current_token->location;
     const_def->variable_definition_variable_name = const_def_name;
     const_def->variable_definition_value = const_def_val;
     const_def->variable_const = true;
@@ -544,7 +540,7 @@ AST_T* Parser_Parse_Variable(Parser_T* Parser, Scope_T* Scope){
 
     AST_T* ast_variable = Init_AST(AST_VARIABLE);
     ast_variable->variable_name = token_value;
-    ast_variable->current_line = Parser->current_token->line;
+    ast_variable->location = Parser->current_token->location;
 
     ast_variable->scope=Scope;
     return ast_variable;
@@ -557,7 +553,7 @@ AST_T* Parser_Parse_Table_Definition(Parser_T* Parser, Scope_T* Scope) {
     Parser_Eat(Parser, TOKEN_EQUALS); // equals sign
 
     AST_T* table_def = Init_AST(AST_TABLE_DEFINITION);
-    table_def->current_line = Parser->current_token->line;
+    table_def->location = Parser->current_token->location;
     table_def->table_definition_name = table_def_name;
     table_def->scope=Scope;
 
@@ -596,15 +592,15 @@ AST_T* Parser_Parse_Table_Definition(Parser_T* Parser, Scope_T* Scope) {
     } else if (Parser->current_token->type == TOKEN_ID) {
 
         AST_T* table = Parser_Parse_Id(Parser, Scope);
-        table->current_line = Parser->current_token->line;
+        table->location = Parser->current_token->location;
 
         if (table->type != AST_TABLE) {
-            printf("Tripped on table assignment, not a table/invalid type (at line %d)\n", Parser->current_token->line);
+            printf("Tripped on table assignment, not a table/invalid type (at line %d)\n", Parser->current_token->location.line);
             exit(1);
         };
 
         AST_T* true_val = Scope_Get_Table_Definition(Scope, table->table_name);
-        true_val->current_line = Parser->current_token->line;
+        true_val->location = Parser->current_token->location;
 
         table_def->table_size = true_val->table_size;
         table_def->table_definition_value = true_val->table_definition_value;
@@ -628,7 +624,7 @@ AST_T* Parser_Parse_Table(Parser_T* Parser, Scope_T* Scope){
     }
 
     AST_T* ast_table = Init_AST(AST_TABLE);
-    ast_table->current_line = Parser->current_token->line;
+    ast_table->location = Parser->current_token->location;
     ast_table->table_name = token_value;
     ast_table->type = AST_TABLE;
 
@@ -645,7 +641,7 @@ AST_T* Parser_Parse_Dictionary_Definition(Parser_T* Parser, Scope_T* Scope) {
     Parser_Eat(Parser, TOKEN_LSQUARE); // square bracket
 
     AST_T* dict_def = Init_AST(AST_DICTIONARY_DEFINITION);
-    dict_def->current_line = Parser->current_token->line;
+    dict_def->location = Parser->current_token->location;
     dict_def->dictionary_definition_name = dict_def_name;
     dict_def->scope=Scope;
 
@@ -692,7 +688,7 @@ AST_T* Parser_Parse_Dictionary(Parser_T* Parser, Scope_T* Scope){
     }
 
     AST_T* ast_dict = Init_AST(AST_DICTIONARY);
-    ast_dict->current_line = Parser->current_token->line;
+    ast_dict->location = Parser->current_token->location;
     ast_dict->dictionary_name = token_value;
     ast_dict->type = AST_DICTIONARY;
 
@@ -709,9 +705,9 @@ static void Parser_Parse_Class_Init(Parser_T* Parser, Scope_T* Scope, AST_T* cla
     if (Parser->current_token->type != TOKEN_RPAREN) {
         class_def->init_args = (AST_STRUCT**)calloc(1, sizeof(struct AST_STRUCT*));
         AST_T* arg = Parser_Parse_Variable(Parser, Scope);
-        arg->current_line = Parser->current_token->line;
+        arg->location = Parser->current_token->location;
         class_def->init_args_size += 1;
-        class_def->current_line = Parser->current_token->line;
+        class_def->location = Parser->current_token->location;
         class_def->init_args[class_def->init_args_size - 1] = arg;
 
         while (Parser->current_token->type == TOKEN_COMMA) {
@@ -722,7 +718,7 @@ static void Parser_Parse_Class_Init(Parser_T* Parser, Scope_T* Scope, AST_T* cla
                 class_def->init_args_size * sizeof(struct AST_STRUCT*)
             );
             AST_T* arg2 = Parser_Parse_Variable(Parser, Scope);
-            arg2->current_line = Parser->current_token->line;
+            arg2->location = Parser->current_token->location;
             class_def->init_args[class_def->init_args_size - 1] = arg2;
         };
     }
@@ -744,7 +740,7 @@ AST_T* Parser_Parse_Class_Definition(Parser_T* Parser, Scope_T* Scope) {
     Parser_Eat(Parser, TOKEN_LCURLY);
 
     AST_T* class_def = Init_AST(AST_CLASS_DEFINITION);
-    class_def->current_line = Parser->current_token->line;
+    class_def->location = Parser->current_token->location;
     class_def->class_definition_name = class_def_name;
     class_def->scope=Scope;
 
@@ -798,7 +794,7 @@ AST_T* Parser_Parse_Class(Parser_T* Parser, Scope_T* Scope){
 
     if (Parser->current_token->type == TOKEN_LPAREN) {
         AST_T* call = Parser_Parse_Function_Call(Parser, Scope);
-        call->current_line = Parser->current_token->line;
+        call->location = Parser->current_token->location;
     }
 
     if (Parser->current_token->type == TOKEN_ID) {
@@ -807,7 +803,7 @@ AST_T* Parser_Parse_Class(Parser_T* Parser, Scope_T* Scope){
         Parser_Eat(Parser, TOKEN_ID);
 
         AST_T* ast_instantiation = Init_AST(AST_CLASS_INSTANTIATION);
-        ast_instantiation->current_line = Parser->current_token->line;
+        ast_instantiation->location = Parser->current_token->location;
         ast_instantiation->instance_class_name = token_value;
         ast_instantiation->instance_variable_name = instance_name;
         ast_instantiation->scope = Scope;
@@ -823,7 +819,7 @@ AST_T* Parser_Parse_Class(Parser_T* Parser, Scope_T* Scope){
     }
 
     AST_T* ast_class = Init_AST(AST_CLASS);
-    ast_class->current_line = Parser->current_token->line;
+    ast_class->location = Parser->current_token->location;
     ast_class->class_name = token_value;
     ast_class->type = AST_CLASS;
 
@@ -833,8 +829,8 @@ AST_T* Parser_Parse_Class(Parser_T* Parser, Scope_T* Scope){
 
 AST_T* Parser_Parse_Function_Definition(Parser_T* Parser, Scope_T* Scope) {
     AST_T* ast = Init_AST(AST_FUNCTION_DEFINITION);
-    ast->current_line = Parser->current_token->line;
-    ast->file_id = Parser->id;
+    ast->location = Parser->current_token->location;
+    ast->location.file_id = (uint32_t)Parser->id;
 
     Parser_Eat(Parser, TOKEN_ID); // function
 
@@ -864,7 +860,7 @@ AST_T* Parser_Parse_Function_Definition(Parser_T* Parser, Scope_T* Scope) {
         ast->function_definition_args = (AST_STRUCT**)calloc(1, sizeof(struct AST_STRUCT*));
 
         AST_T* arg = Parser_Parse_Variable(Parser, Scope);
-        arg->current_line = Parser->current_token->line;
+        arg->location = Parser->current_token->location;
         ast->function_definition_args_size += 1;
         ast->function_definition_args[ast->function_definition_args_size-1] = arg;
 
@@ -877,7 +873,7 @@ AST_T* Parser_Parse_Function_Definition(Parser_T* Parser, Scope_T* Scope) {
                 ast->function_definition_args_size * sizeof(struct AST_STRUCT*)
             );
             AST_T* new_arg = Parser_Parse_Variable(Parser, Scope);
-            new_arg->current_line = Parser->current_token->line;
+            new_arg->location = Parser->current_token->location;
             ast->function_definition_args[ast->function_definition_args_size-1] = new_arg;
         };
     };
@@ -901,9 +897,9 @@ AST_T* Parser_Parse_Function_Definition(Parser_T* Parser, Scope_T* Scope) {
 };
 AST_T* Parser_Parse_Function_Call(Parser_T* Parser, Scope_T* Scope){
     AST_T* function_call = Init_AST(AST_FUNCTION_CALL);
-    function_call->current_line = Parser->current_token->line;
+    function_call->location = Parser->current_token->location;
     function_call->function_call_name = Parser->previous_token->value;
-    function_call->file_id = Parser->id;
+    function_call->location.file_id = (uint32_t)Parser->id;
     Parser_Eat(Parser, TOKEN_LPAREN);
 
     function_call->function_call_arguments = NULL;
@@ -914,14 +910,14 @@ AST_T* Parser_Parse_Function_Call(Parser_T* Parser, Scope_T* Scope){
         function_call->function_call_arguments_size += 1;
 
         AST_T* ast_expr = Parser_Parse_Expr(Parser, Scope);
-        ast_expr->current_line = Parser->current_token->line;
+        ast_expr->location = Parser->current_token->location;
         function_call->function_call_arguments[0] = ast_expr;
 
         while (Parser->current_token->type == TOKEN_COMMA) {
             Parser_Eat(Parser, TOKEN_COMMA);
 
             AST_T* ast_expr2 = Parser_Parse_Expr(Parser, Scope);
-            ast_expr2->current_line = Parser->current_token->line;
+            ast_expr2->location = Parser->current_token->location;
             function_call->function_call_arguments_size += 1;
             function_call->function_call_arguments = (AST_STRUCT**)realloc(
                 function_call->function_call_arguments,
@@ -939,18 +935,18 @@ AST_T* Parser_Parse_Function_Call(Parser_T* Parser, Scope_T* Scope){
 
 AST_T* Parser_Parse_Enum(Parser_T* Parser, Scope_T* Scope) {
     AST_T* ast = Init_AST(AST_ENUM);
-    ast->current_line = Parser->current_token->line;
+    ast->location = Parser->current_token->location;
     Parser_Eat(Parser, TOKEN_ID); // enum
     Parser_Eat(Parser, TOKEN_LCURLY);
 
     AST_T* ast_enum_val = Init_AST(AST_NUMBER); //Parser_Parse_Expr(Parser, Scope);
     ast_enum_val->scope = Scope;
     ast_enum_val->number_value = 1.0f;
-    ast_enum_val->current_line = Parser->current_token->line;
+    ast_enum_val->location = Parser->current_token->location;
 
     AST_T* ast_enum = Init_AST(AST_VARIABLE_DEFINITION);
     ast_enum->scope = Scope;
-    ast_enum->current_line = Parser->current_token->line;
+    ast_enum->location = Parser->current_token->location;
     ast_enum->variable_definition_variable_name = Parser->current_token->value;
     ast_enum->variable_definition_value = ast_enum_val;
     ast_enum->variable_const = true;
@@ -965,7 +961,7 @@ AST_T* Parser_Parse_Enum(Parser_T* Parser, Scope_T* Scope) {
     int e = 1;
 
     while (Parser->current_token->type == TOKEN_COMMA) {
-        int lin = Parser->current_token->line;
+        int lin = Parser->current_token->location.line;
         Parser_Eat(Parser, TOKEN_COMMA);
 
         if (Parser->current_token->type != TOKEN_ID) {
@@ -979,11 +975,11 @@ AST_T* Parser_Parse_Enum(Parser_T* Parser, Scope_T* Scope) {
         AST_T* ast_enum_val2 = Init_AST(AST_NUMBER); //Parser_Parse_Expr(Parser, Scope);
         ast_enum_val2->scope = Scope;
         ast_enum_val2->number_value = (float)e;
-        ast_enum_val2->current_line = Parser->current_token->line;
+        ast_enum_val2->location = Parser->current_token->location;
 
         AST_T* ast_enum2 = Init_AST(AST_VARIABLE_DEFINITION);
         ast_enum2->scope = Scope;
-        ast_enum2->current_line = Parser->current_token->line;
+        ast_enum2->location = Parser->current_token->location;
         ast_enum2->variable_definition_variable_name = Parser->current_token->value;
         ast_enum2->variable_definition_value = ast_enum_val2;
         ast_enum2->variable_const = true;
@@ -1000,7 +996,7 @@ AST_T* Parser_Parse_Enum(Parser_T* Parser, Scope_T* Scope) {
 
 AST_T* Parser_Parse_Ternary(Parser_T* Parser, Scope_T* Scope) {
     AST_T* ast = Init_AST(AST_TERNARY);
-    ast->current_line = Parser->current_token->line;
+    ast->location = Parser->current_token->location;
     Parser_Eat(Parser, TOKEN_TERNARY); // tertiary
 
     Parser_Eat(Parser, TOKEN_LPAREN);
@@ -1017,7 +1013,7 @@ AST_T* Parser_Parse_Ternary(Parser_T* Parser, Scope_T* Scope) {
 
 AST_T* Parser_Parse_If(Parser_T* Parser, Scope_T* Scope) {
     AST_T* ast = Init_AST(AST_IF);
-    ast->current_line = Parser->current_token->line;
+    ast->location = Parser->current_token->location;
     Parser_Eat(Parser, TOKEN_ID); // if
     Parser_Eat(Parser, TOKEN_LPAREN);
 
@@ -1034,7 +1030,7 @@ AST_T* Parser_Parse_If(Parser_T* Parser, Scope_T* Scope) {
     bool alloced = false;
 
     while (Parser->current_token->type == TOKEN_ID) {
-        int lin = Parser->current_token->line;
+        int lin = Parser->current_token->location.line;
         bool iselse = false;
         if (Parser->current_token->type != TOKEN_ID) {
             printf("Tripped on if statement, trailing comma (at line %d)\n", lin);
@@ -1089,7 +1085,7 @@ AST_T* Parser_Parse_If(Parser_T* Parser, Scope_T* Scope) {
 };
 AST_T* Parser_Parse_Checks(Parser_T* Parser, Scope_T* Scope) {
     AST_T* ast = Init_AST(AST_CHECKS);
-    ast->current_line = Parser->current_token->line;
+    ast->location = Parser->current_token->location;
     Parser_Eat(Parser, TOKEN_ID); // checks
     Parser_Eat(Parser, TOKEN_LPAREN);
 
@@ -1150,7 +1146,7 @@ AST_T* Parser_Parse_Checks(Parser_T* Parser, Scope_T* Scope) {
 
 AST_T* Parser_Parse_For(Parser_T* Parser, Scope_T* Scope) {
     AST_T* ast = Init_AST(AST_FOR);
-    ast->current_line = Parser->current_token->line;
+    ast->location = Parser->current_token->location;
     ast->scope = Scope;
     Parser_Eat(Parser, TOKEN_ID); // for
     Parser_Eat(Parser, TOKEN_LPAREN);
@@ -1176,7 +1172,7 @@ AST_T* Parser_Parse_For(Parser_T* Parser, Scope_T* Scope) {
 };
 AST_T* Parser_Parse_While(Parser_T* Parser, Scope_T* Scope) {
     AST_T* ast = Init_AST(AST_WHILE);
-    ast->current_line = Parser->current_token->line;
+    ast->location = Parser->current_token->location;
     ast->scope = Scope;
     Parser_Eat(Parser, TOKEN_ID); // while
     Parser_Eat(Parser, TOKEN_LPAREN);
@@ -1192,17 +1188,19 @@ AST_T* Parser_Parse_While(Parser_T* Parser, Scope_T* Scope) {
     return ast;
 };
 AST_T* Parser_Parse_Return(Parser_T* Parser, Scope_T* Scope) {
+    SourceLocation start = Parser->current_token->location;
     Parser_Eat(Parser, TOKEN_ID); // return
     AST_T* ast = Init_AST(AST_RETURN);
-    ast->current_line = Parser->current_token->line;
+    ast->location = start;
     ast->return_value = Parser_Parse_Expr(Parser, Scope);
     ast->scope = Scope;
     return ast;
 };
 AST_T* Parser_Parse_Break(Parser_T* Parser, Scope_T* Scope) {
+    SourceLocation start = Parser->current_token->location;
     Parser_Eat(Parser, TOKEN_ID); // break
     AST_T* ast = Init_AST(AST_BREAK);
-    ast->current_line = Parser->current_token->line;
+    ast->location = start;
     ast->scope = Scope;
     return ast;
 };
@@ -1248,23 +1246,20 @@ AST_T* Parser_Parse_Include(Parser_T* Parser, Scope_T* Scope) {
 
     char* contents = read_file_to_string(path);
     if (contents == (void*)0) {
-        printf("Tripped on include, could not read file '%s' (at line %d)\n", file_path, Parser->current_token->line);
+        printf("Tripped on include, could not read file '%s' (at line %d)\n", file_path, Parser->current_token->location.line);
         exit(1);
     }
 
     Lexer_T* saved_lexer = Parser->lexer;
     Token_T* saved_current = Parser->current_token;
     Token_T* saved_previous = Parser->previous_token;
-    int saved_line = Parser->current_token->line;
-    int saved_col = Parser->current_token->col;
     int saved_id = Parser->id;
     char* saved_path = Parser->current_dir;
 
     Lexer_T* include_lexer = Init_Lexer(contents);
     Parser->lexer = include_lexer;
     Parser->id = available_id;
-    current_line = 1;
-    current_col = 1;
+    include_lexer->location.file_id = (uint32_t)Parser->id;
     Parser->current_token = Lexer_Get_Next_Token(include_lexer);
     Parser->previous_token = Parser->current_token;
     Parser->current_dir = get_directory(path);
@@ -1274,14 +1269,12 @@ AST_T* Parser_Parse_Include(Parser_T* Parser, Scope_T* Scope) {
     AST_T* included_statements = Parser_Parse_Statements(Parser, Scope);
 
     if (Parser->current_token->type != TOKEN_EOF) {
-        printf("Tripped on include, unexpected trailing token in included file '%s', at line %d\n", file_path, Parser->current_token->line);
+        printf("Tripped on include, unexpected trailing token in included file '%s', at line %d\n", file_path, Parser->current_token->location.line);
         exit(1);
     };
 
     Parser->lexer = saved_lexer;
     Parser->id = saved_id;
-    current_line = saved_line;
-    current_col = saved_col;
     Parser->current_token = saved_current;
     Parser->previous_token = saved_previous;
     Parser->current_dir = saved_path;
@@ -1292,7 +1285,7 @@ AST_T* Parser_Parse_Include(Parser_T* Parser, Scope_T* Scope) {
 AST_T* Parser_Parse_String(Parser_T* Parser, Scope_T* Scope){
     AST_T* ast_string = Init_AST(AST_STRING);
     ast_string->string_value = Parser->current_token->value;
-    ast_string->current_line = Parser->current_token->line;
+    ast_string->location = Parser->current_token->location;
 
     Parser_Eat(Parser, TOKEN_STRING);
 
@@ -1303,7 +1296,7 @@ AST_T* Parser_Parse_String(Parser_T* Parser, Scope_T* Scope){
 AST_T* Parser_Parse_Number(Parser_T* Parser, Scope_T* Scope){
     AST_T* ast_number = Init_AST(AST_NUMBER);
     ast_number->number_value = strtod(Parser->current_token->value, NULL);
-    ast_number->current_line = Parser->current_token->line;
+    ast_number->location = Parser->current_token->location;
 
     Parser_Eat(Parser, TOKEN_NUMBER);
 

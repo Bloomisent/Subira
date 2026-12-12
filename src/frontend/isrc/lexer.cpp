@@ -6,10 +6,6 @@
 
 #include "../include/lexer.hpp"
 
-bool crlf = false;
-
-extern int current_line;
-extern int current_col;
 
 Lexer_T* Init_Lexer(const char* contents) {
 
@@ -31,28 +27,35 @@ Lexer_T* Init_Lexer(const char* contents) {
 }
 
 void Lexer_Advance(Lexer_T* lexer) {
-
-    if(lexer->i >= lexer->content_size) {
-        return;
-    };
+    if (!lexer || lexer->i >= lexer->content_size) return;
 
     if (lexer->c == '\r') {
-        current_line++;
-        current_col = 1;
-        if (lexer->i + 1 < lexer->content_size && lexer->contents[lexer->i + 1] == '\n') {
-            lexer->i++;
+        // Treat CRLF as one newline while keeping offsets byte-based.
+        if (lexer->i + 1 < lexer->content_size &&
+            lexer->contents[lexer->i + 1] == '\n') {
+            lexer->i += 2;
+        } else {
+            lexer->i += 1;
         }
+        lexer->location.line++;
+        lexer->location.column = 1;
     } else if (lexer->c == '\n') {
-        current_line++;
-        current_col = 1;
-    } else if (lexer->c == '\t') {
-        current_col += 4 - ((current_col - 1) % 4);
+        lexer->i++;
+        lexer->location.line++;
+        lexer->location.column = 1;
     } else {
-        current_col++;
+        if (lexer->c == '\t') {
+            lexer->location.column += 4 - ((lexer->location.column - 1) % 4);
+        } else {
+            lexer->location.column++;
+        }
+        lexer->i++;
     }
 
-    lexer->i++;
-    lexer->c = lexer->i < lexer->content_size ? lexer->contents[lexer->i] : '\0';
+    lexer->location.offset = lexer->i;
+    lexer->c = lexer->i < lexer->content_size
+        ? lexer->contents[lexer->i]
+        : '\0';
 }
 
 void Lexer_Skip_WhiteSpace(Lexer_T* lexer) {
@@ -75,16 +78,22 @@ char* Lexer_Get_Current_Char_As_String(Lexer_T* lexer) {
     return s;
 }
 
-Token_T* Lexer_Advance_With_Token(Lexer_T* lexer, Token_T* token) {
-    token->position = lexer->i;
-    token->line = current_line;
-    token->col = current_col;
-    Lexer_Advance(lexer);
+static Token_T* Lexer_Advance_With_Token_Width(
+    Lexer_T* lexer, Token_T* token, size_t width
+) {
+    token->location = lexer->location;
+    while (width-- > 0 && lexer->c != '\0') {
+        Lexer_Advance(lexer);
+    }
     return token;
 }
 
-Token_T* Lexer_Collect_String(Lexer_T* lexer) {
+Token_T* Lexer_Advance_With_Token(Lexer_T* lexer, Token_T* token) {
+    return Lexer_Advance_With_Token_Width(lexer, token, 1);
+}
 
+Token_T* Lexer_Collect_String(Lexer_T* lexer) {
+    SourceLocation start = lexer->location;
     Lexer_Advance(lexer);
 
     size_t capacity = 32;
@@ -107,8 +116,8 @@ Token_T* Lexer_Collect_String(Lexer_T* lexer) {
                     "Lexer error: "
                     "unterminated escape sequence"
                     "at line %d, col %d\n",
-                    current_line,
-                    current_col
+                    lexer->location.line,
+                    lexer->location.column
                 );
                 exit(EXIT_FAILURE);
             }
@@ -160,8 +169,8 @@ Token_T* Lexer_Collect_String(Lexer_T* lexer) {
             "Lexer error: "
             "unterminated string"
             "at line %d, col %d\n",
-            current_line,
-            current_col
+            lexer->location.line,
+            lexer->location.column
         );
         exit(EXIT_FAILURE);
     }
@@ -170,15 +179,14 @@ Token_T* Lexer_Collect_String(Lexer_T* lexer) {
     Lexer_Advance(lexer);
 
     Token_T* token = Init_Token(TOKEN_STRING, value);
-    token->position = lexer->i;
-    token->line = current_line;
-    token->col = current_col;
+    token->location = start;
     free(value);
 
     return token;
 }
 
 Token_T* Lexer_Collect_Number(Lexer_T* lexer) {
+    SourceLocation start = lexer->location;
 
     size_t capacity = 32;
     size_t length = 0;
@@ -196,8 +204,8 @@ Token_T* Lexer_Collect_Number(Lexer_T* lexer) {
                 fprintf(
                     stderr,
                     "Lexer error: invalid number at line %d, col %d\n",
-                    current_line,
-                    current_col
+                    lexer->location.line,
+                    lexer->location.column
                 );
                 exit(EXIT_FAILURE);
             }
@@ -221,15 +229,14 @@ Token_T* Lexer_Collect_Number(Lexer_T* lexer) {
     value[length] = '\0';
 
     Token_T* token = Init_Token(TOKEN_NUMBER, value);
-    token->position = lexer->i;
-    token->line = current_line;
-    token->col = current_col;
+    token->location = start;
     free(value);
 
     return token;
 }
 
 Token_T* Lexer_Collect_Id(Lexer_T* lexer) {
+    SourceLocation start = lexer->location;
 
     size_t capacity = 32;
     size_t length = 0;
@@ -257,9 +264,7 @@ Token_T* Lexer_Collect_Id(Lexer_T* lexer) {
     value[length] = '\0';
 
     Token_T* token = Init_Token(TOKEN_ID, value);
-    token->position = lexer->i;
-    token->line = current_line;
-    token->col = current_col;
+    token->location = start;
     free(value);
 
     return token;
@@ -293,7 +298,7 @@ Token_T* Lexer_Get_Next_Token(Lexer_T* lexer) {
             if (lexer->c == '#') {
                 Lexer_Advance(lexer);
             } else {
-                fprintf(stderr, "Lexer Error: unterminated comment at position %zu, line %d, col %d\n", lexer->i, current_line, current_col);
+                fprintf(stderr, "Lexer Error: unterminated comment at position %zu, line %d, col %d\n", lexer->i, lexer->location.line, lexer->location.column);
                 exit(EXIT_FAILURE);
             };
             continue;
@@ -384,8 +389,7 @@ Token_T* Lexer_Get_Next_Token(Lexer_T* lexer) {
 
             case '+':
                 if (Lexer_Peek(lexer) == '=') {
-                    Lexer_Advance(lexer);
-                    return Lexer_Advance_With_Token(lexer, Init_Token(TOKEN_ADD, "+="));
+                    return Lexer_Advance_With_Token_Width(lexer, Init_Token(TOKEN_ADD, "+="), 2);
                 };
                 return Lexer_Advance_With_Token(
                     lexer,
@@ -397,8 +401,7 @@ Token_T* Lexer_Get_Next_Token(Lexer_T* lexer) {
 
             case '-':
                 if (Lexer_Peek(lexer) == '=') {
-                    Lexer_Advance(lexer);
-                    return Lexer_Advance_With_Token(lexer, Init_Token(TOKEN_SUB, "-="));
+                    return Lexer_Advance_With_Token_Width(lexer, Init_Token(TOKEN_SUB, "-="), 2);
                 };
                 return Lexer_Advance_With_Token(
                     lexer,
@@ -410,8 +413,7 @@ Token_T* Lexer_Get_Next_Token(Lexer_T* lexer) {
 
             case '*':
                 if (Lexer_Peek(lexer) == '=') {
-                    Lexer_Advance(lexer);
-                    return Lexer_Advance_With_Token(lexer, Init_Token(TOKEN_MULT, "*="));
+                    return Lexer_Advance_With_Token_Width(lexer, Init_Token(TOKEN_MULT, "*="), 2);
                 };
                 return Lexer_Advance_With_Token(
                     lexer,
@@ -423,8 +425,7 @@ Token_T* Lexer_Get_Next_Token(Lexer_T* lexer) {
 
             case '/':
                 if (Lexer_Peek(lexer) == '=') {
-                    Lexer_Advance(lexer);
-                    return Lexer_Advance_With_Token(lexer, Init_Token(TOKEN_DIV, "/="));
+                    return Lexer_Advance_With_Token_Width(lexer, Init_Token(TOKEN_DIV, "/="), 2);
                 };
                 return Lexer_Advance_With_Token(
                     lexer,
@@ -435,18 +436,16 @@ Token_T* Lexer_Get_Next_Token(Lexer_T* lexer) {
                 );
             case '&':
                 if (Lexer_Peek(lexer) == '&') {
-                    Lexer_Advance(lexer);
-                    return Lexer_Advance_With_Token(lexer, Init_Token(TOKEN_AND, "&&"));
+                    return Lexer_Advance_With_Token_Width(lexer, Init_Token(TOKEN_AND, "&&"), 2);
                 };
-                fprintf(stderr, "Lexer error: '&' must be followed by another '&' at position %zu, line %d, col %d\n", lexer->i, current_line, current_col);
+                fprintf(stderr, "Lexer error: '&' must be followed by another '&' at position %zu, line %d, col %d\n", lexer->i, lexer->location.line, lexer->location.column);
                 exit(EXIT_FAILURE);
 
             case '|':
                 if (Lexer_Peek(lexer) == '|') {
-                    Lexer_Advance(lexer);
-                    return Lexer_Advance_With_Token(lexer, Init_Token(TOKEN_OR, "||"));
+                    return Lexer_Advance_With_Token_Width(lexer, Init_Token(TOKEN_OR, "||"), 2);
                 };
-                fprintf(stderr, "Lexer error: '|' must be followed by another '|' at position %zu, line %d, col %d\n", lexer->i, current_line, current_col);
+                fprintf(stderr, "Lexer error: '|' must be followed by another '|' at position %zu, line %d, col %d\n", lexer->i, lexer->location.line, lexer->location.column);
                 exit(EXIT_FAILURE);
 
             case '%':
@@ -468,14 +467,12 @@ Token_T* Lexer_Get_Next_Token(Lexer_T* lexer) {
                 );
             case '?':
                 if (Lexer_Peek(lexer) == '=') {
-                    Lexer_Advance(lexer);
-                    return Lexer_Advance_With_Token(lexer, Init_Token(TOKEN_NULLADD, "?="));
+                    return Lexer_Advance_With_Token_Width(lexer, Init_Token(TOKEN_NULLADD, "?="), 2);
                 }
                 return Lexer_Advance_With_Token(lexer, Init_Token(TOKEN_TERNARY, "?"));
             case '=':
                 if (Lexer_Peek(lexer) == '=') {
-                    Lexer_Advance(lexer);
-                    return Lexer_Advance_With_Token(lexer, Init_Token(TOKEN_EQ, "=="));
+                    return Lexer_Advance_With_Token_Width(lexer, Init_Token(TOKEN_EQ, "=="), 2);
                 }
                 return Lexer_Advance_With_Token(
                     lexer,
@@ -487,8 +484,7 @@ Token_T* Lexer_Get_Next_Token(Lexer_T* lexer) {
 
             case '!':
                 if (Lexer_Peek(lexer) == '=') {
-                    Lexer_Advance(lexer);
-                    return Lexer_Advance_With_Token(lexer, Init_Token(TOKEN_NEQ, "!="));
+                    return Lexer_Advance_With_Token_Width(lexer, Init_Token(TOKEN_NEQ, "!="), 2);
                 }
                 return Lexer_Advance_With_Token(
                     lexer,
@@ -499,14 +495,12 @@ Token_T* Lexer_Get_Next_Token(Lexer_T* lexer) {
                 );
             case '>':
                 if (Lexer_Peek(lexer) == '=') {
-                    Lexer_Advance(lexer);
-                    return Lexer_Advance_With_Token(lexer, Init_Token(TOKEN_GTE, ">="));
+                    return Lexer_Advance_With_Token_Width(lexer, Init_Token(TOKEN_GTE, ">="), 2);
                 }
                 return Lexer_Advance_With_Token(lexer, Init_Token(TOKEN_GT, ">"));
             case '<':
                 if (Lexer_Peek(lexer) == '=') {
-                    Lexer_Advance(lexer);
-                    return Lexer_Advance_With_Token(lexer, Init_Token(TOKEN_LTE, "<="));
+                    return Lexer_Advance_With_Token_Width(lexer, Init_Token(TOKEN_LTE, "<="), 2);
                 }
                 return Lexer_Advance_With_Token(lexer, Init_Token(TOKEN_LT, "<"));
             case '.':
@@ -533,12 +527,14 @@ Token_T* Lexer_Get_Next_Token(Lexer_T* lexer) {
                     "Lexer error: unexpected character '%c' at position %zu, line %d, col %d\n",
                     lexer->c,
                     lexer->i,
-                    current_line,
-                    current_col
+                    lexer->location.line,
+                    lexer->location.column
                 );
                 exit(EXIT_FAILURE);
         }
     }
 
-    return Init_Token(TOKEN_EOF, "");
+    Token_T* eof = Init_Token(TOKEN_EOF, "");
+    eof->location = lexer->location;
+    return eof;
 }

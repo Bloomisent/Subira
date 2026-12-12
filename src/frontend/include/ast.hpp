@@ -44,7 +44,6 @@ typedef struct AST_STRUCT {
     SourceLocation location;
     AST_Type type;
     struct SCOPE_STRUCT* scope;
-    int file_id;
 
     bool variable_const;
 
